@@ -6,6 +6,8 @@ error or an empty result (the message history carries that feedback).
 
 from __future__ import annotations
 
+import inspect
+
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import SystemMessage
 from langchain_core.tools import BaseTool
@@ -17,10 +19,12 @@ from ..state import SQLAgentState
 def make_query_generator(
     model: BaseChatModel, tools: list[BaseTool], *, max_rows: int, max_attempts: int
 ):
-    # One query per turn keeps the retry loop easy to follow.
-    try:
+    # One query per turn keeps the retry loop easy to follow. Only ask for that
+    # when the model declares the option: some (e.g. ChatBedrockConverse) take
+    # unknown options through **kwargs and only fail later, when called.
+    if "parallel_tool_calls" in inspect.signature(model.bind_tools).parameters:
         llm = model.bind_tools(tools, parallel_tool_calls=False)
-    except (TypeError, ValueError, NotImplementedError):
+    else:
         llm = model.bind_tools(tools)
     template = prompts.load("query_generator")
 

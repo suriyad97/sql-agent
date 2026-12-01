@@ -28,6 +28,29 @@ export interface ResultSet {
   truncated: boolean;
 }
 
+/** A saved conversation in the history list (app/conversations.py). */
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  turns: number;
+}
+
+/** A saved question with the exact events that streamed for it. */
+export interface StoredTurn {
+  question: string;
+  status: "done" | "failed" | "stopped";
+  events: AgentEvent[];
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  turns: StoredTurn[];
+}
+
 /** One question and everything the agent did to answer it. */
 export interface Turn {
   id: string;

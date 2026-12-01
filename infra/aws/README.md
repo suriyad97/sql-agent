@@ -7,8 +7,8 @@ and `GET /ping` on port 8080: the contract AgentCore Runtime expects.
 ## 1. Test the entrypoint locally
 
 ```powershell
-pip install -e ".[aws]"
-python -m app.agentcore_main
+uv sync --extra aws
+uv run python -m app.agentcore_main
 ```
 
 In a second terminal:
@@ -34,7 +34,7 @@ curl -X POST http://127.0.0.1:8080/invocations -H "Content-Type: application/jso
 
 ## 3a. Deploy with the AgentCore CLI (recommended)
 
-Prerequisites: Node.js 20+, Python 3.10+, `uv`, the AWS CDK, and AWS
+Prerequisites: Node.js 20+, Python 3.11+, `uv`, the AWS CDK, and AWS
 credentials with AgentCore permissions.
 
 ```powershell

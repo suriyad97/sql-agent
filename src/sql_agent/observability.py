@@ -5,7 +5,7 @@ One switch in .env:
 
     TRACING=none        nothing is recorded (default)
     TRACING=phoenix     Arize Phoenix: open source, can run on your own machine
-                        pip install -e ".[phoenix]"; start the server first (see README)
+                        uv sync --extra phoenix; start the server first (see README)
     TRACING=langsmith   LangSmith: hosted by LangChain; needs LANGSMITH_API_KEY
 
 TRACING is the only switch: with TRACING=none, LangSmith stays off even if
@@ -59,7 +59,10 @@ def _setup_phoenix(settings: Settings) -> None:
         from openinference.instrumentation.langchain import LangChainInstrumentor
         from phoenix.otel import register
     except ImportError as e:
-        raise RuntimeError('TRACING=phoenix needs: pip install -e ".[phoenix]"') from e
+        raise RuntimeError(
+            "TRACING=phoenix needs the phoenix extra: uv sync --extra phoenix "
+            "(add --extra for every other extra you use)"
+        ) from e
 
     os.environ["LANGSMITH_TRACING"] = "false"  # one tracer at a time
     tracer_provider = register(

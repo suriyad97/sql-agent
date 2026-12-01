@@ -1,0 +1,24 @@
+meta {
+  name: List Claude models
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://bedrock.{{region}}.amazonaws.com/foundation-models?byProvider=anthropic
+  body: none
+  auth: inherit
+}
+
+params:query {
+  byProvider: anthropic
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Control-plane call: lists the Anthropic models Bedrock offers in this region.
+  Use an inference profile id (e.g. `global.anthropic...`) as `modelId` for the other requests.
+}

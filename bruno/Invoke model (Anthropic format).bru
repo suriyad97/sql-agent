@@ -1,0 +1,39 @@
+meta {
+  name: Invoke model (Anthropic format)
+  type: http
+  seq: 3
+}
+
+post {
+  url: https://bedrock-runtime.{{region}}.amazonaws.com/model/{{modelId}}/invoke
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "anthropic_version": "bedrock-2023-05-31",
+    "max_tokens": 400,
+    "system": "You are a helpful data analyst. Answer briefly.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Explain the difference between WHERE and HAVING in one paragraph."
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  InvokeModel with Anthropic's native Messages format (body is model-specific).
+  The reply text is at `content[0].text`.
+}

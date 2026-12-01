@@ -58,10 +58,7 @@ def test_crash_becomes_failed_event(settings, db):
         {"type": "failed", "message": "RuntimeError: model unavailable"}]
 
 
-def test_agentcore_streams_when_asked(settings, db, monkeypatch):
-    pytest.importorskip("bedrock_agentcore")
-    import app.agentcore_main as entry
-
+def test_agentcore_streams_when_asked(entry, settings, db, monkeypatch):
     monkeypatch.setattr(entry, "_graph", build_graph(
         settings, db=db, model=scripted(sql_call(GOOD_SQL, "1"), AIMessage("done")),
         checkpointer=InMemorySaver()))

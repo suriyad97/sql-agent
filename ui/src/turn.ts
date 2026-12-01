@@ -1,7 +1,16 @@
-import type { AgentEvent, Turn } from "./types";
+import type { AgentEvent, StoredTurn, Turn } from "./types";
 
 export function newTurn(id: string, question: string): Turn {
   return { id, question, status: "running", attempts: [] };
+}
+
+/** Rebuild a saved turn by replaying the events that streamed for it. */
+export function replayTurn(id: string, stored: StoredTurn): Turn {
+  const turn = stored.events.reduce(applyEvent, newTurn(id, stored.question));
+  if (turn.status !== "running") return turn;
+  return stored.status === "stopped"
+    ? { ...turn, status: "stopped" }
+    : { ...turn, status: "failed", error: "This answer was interrupted before it finished." };
 }
 
 /** Apply one streamed event to a turn. Pure: returns a new turn. */

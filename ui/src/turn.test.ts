@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activity, applyEvent, finishTurn, newTurn } from "./turn";
-import type { AgentEvent, Turn } from "./types";
+import { activity, applyEvent, finishTurn, newTurn, replayTurn } from "./turn";
+import type { AgentEvent, StoredTurn, Turn } from "./types";
 
 const run = (events: AgentEvent[]): Turn => events.reduce(applyEvent, newTurn("1", "q"));
 
@@ -55,5 +55,35 @@ describe("activity", () => {
     expect(activity(runningQuery)).toMatch(/attempt 1/);
     const fixing = applyEvent(runningQuery, { type: "error", attempt: 1, kind: "empty_result", message: "" });
     expect(activity(fixing)).toBe("Fixing the query…");
+  });
+});
+
+describe("replayTurn", () => {
+  const stored = (status: StoredTurn["status"], events: AgentEvent[]): StoredTurn => ({
+    question: "Orders by channel?", status, events, created_at: "2026-12-02T10:00:00+00:00",
+  });
+
+  it("rebuilds a finished turn exactly as it streamed", () => {
+    const events: AgentEvent[] = [
+      { type: "schema", tables: 4, dialect: "postgresql" },
+      { type: "attempt", attempt: 1, sql: "SELECT channel" },
+      { type: "rows", attempt: 1, columns: ["channel"], rows: [["web"]], truncated: false },
+      { type: "summary", summary: "Web leads.", sql: "SELECT channel", attempts: 1 },
+    ];
+    const turn = replayTurn("c1-0", stored("done", events));
+    expect(turn).toEqual(events.reduce(applyEvent, newTurn("c1-0", "Orders by channel?")));
+    expect(turn.status).toBe("done");
+  });
+
+  it("shows a stopped turn as stopped, with the steps it got through", () => {
+    const turn = replayTurn("c1-1", stored("stopped", [{ type: "attempt", attempt: 1, sql: "SELECT 1" }]));
+    expect(turn.status).toBe("stopped");
+    expect(turn.attempts).toHaveLength(1);
+  });
+
+  it("marks an interrupted turn as failed", () => {
+    const turn = replayTurn("c1-2", stored("failed", []));
+    expect(turn.status).toBe("failed");
+    expect(turn.error).toMatch(/interrupted/);
   });
 });

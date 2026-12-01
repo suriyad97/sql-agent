@@ -7,7 +7,7 @@ name = "sql-agent"
 version = "0.2.0"
 description = "LangGraph SQL agent with tool-calling error recovery"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "langgraph>=1.2",
     "langchain>=1.5",
@@ -16,15 +16,21 @@ dependencies = [
     "python-dotenv>=1.0",
 ]
 
-[project.optional-dependencies]
+# Development tools. `uv sync` installs this group automatically.
+[dependency-groups]
 dev = ["pytest>=8.0", "langgraph-cli[inmem]"]
+
+# Optional features: `uv sync --extra <name>` (repeat --extra for several).
+[project.optional-dependencies]
 sqlite-memory = ["langgraph-checkpoint-sqlite>=3.0"]
+# Agent memory in Postgres (CHECKPOINTER=postgres), e.g. on Amazon RDS
+postgres-memory = ["langgraph-checkpoint-postgres>=3.0", "psycopg[binary,pool]"]
 aws = ["bedrock-agentcore>=1.0", "langchain-aws"]
 postgres = ["psycopg[binary]"]
 mysql = ["pymysql"]
 # Tracing with Arize Phoenix (TRACING=phoenix). LangSmith needs no extra package.
 phoenix = ["arize-phoenix-otel>=0.17", "openinference-instrumentation-langchain>=0.1.90"]
-# The Phoenix server itself, to run it on your own machine (python -m phoenix.server.main serve)
+# The Phoenix server itself, to run it on your own machine (uv run python -m phoenix.server.main serve)
 phoenix-server = ["arize-phoenix>=22"]
 
 [tool.setuptools.packages.find]

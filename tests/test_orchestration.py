@@ -87,3 +87,35 @@ def test_prompts_load_from_files():
     assert "{schema}" in prompts.load("query_generator")
     assert "{result}" in prompts.load("summary")
     assert "{error}" in prompts.load("failure")
+
+
+class _RecordingModel:
+    """Records the options bind_tools receives."""
+
+    def __init__(self):
+        self.options = None
+
+    def invoke(self, messages):
+        return AIMessage("done")
+
+
+class _DeclaresParallel(_RecordingModel):
+    def bind_tools(self, tools, tool_choice=None, parallel_tool_calls=None, **kwargs):
+        self.options = {"parallel_tool_calls": parallel_tool_calls, **kwargs}
+        return self
+
+
+class _KwargsOnly(_RecordingModel):  # like ChatBedrockConverse: unknown options fail at call time
+    def bind_tools(self, tools, tool_choice=None, **kwargs):
+        self.options = kwargs
+        return self
+
+
+def test_parallel_tool_calls_only_sent_to_models_that_declare_it():
+    from sql_agent.agents.query_generator import make_query_generator
+
+    declares, kwargs_only = _DeclaresParallel(), _KwargsOnly()
+    make_query_generator(declares, [], max_rows=5, max_attempts=2)
+    make_query_generator(kwargs_only, [], max_rows=5, max_attempts=2)
+    assert declares.options == {"parallel_tool_calls": False}
+    assert kwargs_only.options == {}

@@ -8,9 +8,8 @@ You need Node.js 22.12+ and two terminals, both started from the project folder.
 
 **Terminal 1: the agent**
 ```powershell
-.venv\Scripts\activate
-pip install -e ".[aws]"          # once: adds the AgentCore server package
-python -m app.agentcore_main     # serves http://127.0.0.1:8080
+uv sync --extra aws                     # once: adds the AgentCore server package
+uv run python -m app.agentcore_main     # serves http://127.0.0.1:8080
 ```
 
 **Terminal 2: the UI**
@@ -38,16 +37,18 @@ The dev server forwards `/invocations` and `/ping` to the agent on port 8080, so
 
 This is the same endpoint AgentCore Runtime exposes, so the UI works unchanged against a deployed agent.
 
+**Saved conversations.** The agent saves every question with the events that streamed for it. Because AgentCore exposes only `/invocations`, the history uses actions on that endpoint: `{"action": "list_conversations"}`, `{"action": "get_conversation", "conversation_id": "..."}` and `{"action": "delete_conversation", "conversation_id": "..."}`. Reopening a conversation replays its saved events through the same `applyEvent` the live stream uses, so it looks exactly as it did. The open conversation's id is in the address (`#c=<id>`), so a refresh reopens it.
+
 ## Layout
 
 ```text
 ui/src/
-├── App.tsx            page: conversation, health check, send / stop / new conversation
-├── api.ts             fetch + streaming client, session ids, health check
+├── App.tsx            page: history, conversation, health check, send / stop / new / delete
+├── api.ts             fetch + streaming client, saved-conversation actions, session ids, health check
 ├── sse.ts             Server-Sent Events parser (chunks can split anywhere)
-├── turn.ts            applies streamed events to a question's state (pure, tested)
+├── turn.ts            applies streamed (or saved) events to a question's state (pure, tested)
 ├── types.ts           event and state types
-├── components/        Steps, TurnView, ResultTable, SummaryText, Composer, CopyButton
+├── components/        Sidebar, Steps, TurnView, ResultTable, SummaryText, Composer, CopyButton
 └── *.test.ts          vitest unit tests
 ```
 

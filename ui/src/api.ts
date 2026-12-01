@@ -1,5 +1,5 @@
 import { createSseParser } from "./sse";
-import type { AgentEvent } from "./types";
+import type { AgentEvent, Conversation, ConversationSummary } from "./types";
 
 /**
  * Where the agent lives. Empty = same origin: in development, Vite forwards
@@ -69,6 +69,40 @@ export async function askAgent({ question, sessionId, onEvent, signal }: AskOpti
     parser.push(value);
   }
   parser.flush();
+}
+
+/**
+ * Saved conversations. AgentCore Runtime exposes only /invocations, so the
+ * agent takes these as actions in the request body (see app/agentcore_main.py).
+ */
+async function callAction<T>(action: string, sessionId: string, body: object = {}, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`${BASE_URL}/invocations`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": sessionId,
+    },
+    body: JSON.stringify({ action, ...body }),
+    signal,
+  });
+  if (!res.ok) throw new Error(`The agent returned HTTP ${res.status}`);
+  const data: unknown = await res.json();
+  if (data && typeof data === "object" && "error" in data) throw new Error(String(data.error));
+  return data as T;
+}
+
+export async function listConversations(sessionId: string, signal?: AbortSignal): Promise<ConversationSummary[]> {
+  const data = await callAction<{ conversations: ConversationSummary[] }>("list_conversations", sessionId, {}, signal);
+  return data.conversations;
+}
+
+export function getConversation(id: string, signal?: AbortSignal): Promise<Conversation> {
+  return callAction<Conversation>("get_conversation", id, { conversation_id: id }, signal);
+}
+
+export async function deleteConversation(id: string): Promise<boolean> {
+  const data = await callAction<{ deleted: boolean }>("delete_conversation", id, { conversation_id: id });
+  return data.deleted;
 }
 
 const EVENT_TYPES = new Set(["schema", "attempt", "error", "rows", "no_sql", "summary", "failed"]);

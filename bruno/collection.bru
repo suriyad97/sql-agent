@@ -1,0 +1,35 @@
+vars:pre-request {
+  region: ap-south-1
+  awsProfile: suriya-dev
+  modelId: global.anthropic.claude-haiku-4-5-20251001-v1%3A0
+}
+
+auth {
+  mode: awsv4
+}
+
+auth:awsv4 {
+  accessKeyId:
+  secretAccessKey:
+  sessionToken:
+  service: bedrock
+  region: {{region}}
+  profileName: {{awsProfile}}
+}
+
+docs {
+  # Amazon Bedrock
+
+  Every request is signed with AWS Signature v4 using the `suriya-dev` profile
+  from `~/.aws/credentials`. No keys are stored in this collection.
+
+  Collection variables (Collection settings -> Vars):
+
+  - `region`: ap-south-1
+  - `awsProfile`: suriya-dev
+  - `modelId`: the model or inference profile to call. Write `:` as `%3A`
+    (e.g. `...-v1%3A0`), or the signature won't match.
+
+  Claude Haiku 4.5 works on this account. Sonnet 5 / 5.5 currently return
+  "not available for this account".
+}

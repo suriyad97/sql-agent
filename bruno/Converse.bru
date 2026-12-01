@@ -1,0 +1,45 @@
+meta {
+  name: Converse
+  type: http
+  seq: 2
+}
+
+post {
+  url: https://bedrock-runtime.{{region}}.amazonaws.com/model/{{modelId}}/converse
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "system": [
+      { "text": "You are a helpful data analyst. Answer briefly." }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          { "text": "Write a SQL query for the top 5 products by revenue from an orders table." }
+        ]
+      }
+    ],
+    "inferenceConfig": {
+      "maxTokens": 400,
+      "temperature": 0.2
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The Converse API: the same request shape for every Bedrock model.
+  This is what the SQL agent uses (MODEL=bedrock_converse:...).
+  The reply text is at `output.message.content[0].text`; token counts are in `usage`.
+}
