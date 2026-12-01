@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.langgraph_api/
+data/
+evals/results/
+
+# Editor / type-checker caches
+.mypy_cache/
+.ruff_cache/
+
+# Files the Claude desktop app saves from chat (not part of this project)
+Claude outputs/
+
+# UI build output and dependencies
+ui/node_modules/
+ui/dist/
