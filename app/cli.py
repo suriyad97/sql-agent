@@ -17,6 +17,7 @@ load_dotenv()
 from app.events import stream_events  # noqa: E402
 from sql_agent.config import Settings  # noqa: E402
 from sql_agent.memory import make_checkpointer  # noqa: E402
+from sql_agent.observability import run_config, setup_tracing  # noqa: E402
 from sql_agent.orchestration import build_graph  # noqa: E402
 from sql_agent.sample_db import ensure_sample_db  # noqa: E402
 from sql_agent.tools import Database  # noqa: E402
@@ -63,13 +64,14 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings.from_env()
+    tracing = setup_tracing(settings)
     if ensure_sample_db(settings):
         print("No DATABASE_URL set - created the sample database in data/business.db")
 
     db = Database.from_settings(settings)
     app = build_graph(settings, db=db, checkpointer=make_checkpointer(settings))
-    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
-    print(f"SQL agent | model: {settings.model} | database: {db.engine.url!r}")
+    config = run_config(str(uuid.uuid4()), source="cli")
+    print(f"SQL agent | model: {settings.model} | database: {db.engine.url!r} | tracing: {tracing}")
 
     if args.question:
         ask(app, " ".join(args.question), config)

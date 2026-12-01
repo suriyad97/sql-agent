@@ -28,6 +28,8 @@ class Settings:
     include_tables: tuple[str, ...] = field(default_factory=tuple)
     checkpointer: str = "memory"    # memory | sqlite
     checkpoint_path: str = ""
+    tracing: str = "none"           # none | phoenix | langsmith  (see observability.py)
+    tracing_project: str = "sql-agent"
 
     @property
     def uses_sample_database(self) -> bool:
@@ -49,4 +51,6 @@ class Settings:
             include_tables=tuple(t.strip() for t in include.split(",") if t.strip()),
             checkpointer=os.getenv("CHECKPOINTER", "memory").strip().lower(),
             checkpoint_path=os.getenv("CHECKPOINT_PATH", "").strip(),
+            tracing=os.getenv("TRACING", "none").strip().lower(),
+            tracing_project=os.getenv("TRACING_PROJECT", "sql-agent").strip() or "sql-agent",
         )

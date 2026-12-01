@@ -22,6 +22,10 @@ sqlite-memory = ["langgraph-checkpoint-sqlite>=3.0"]
 aws = ["bedrock-agentcore>=1.0", "langchain-aws"]
 postgres = ["psycopg[binary]"]
 mysql = ["pymysql"]
+# Tracing with Arize Phoenix (TRACING=phoenix). LangSmith needs no extra package.
+phoenix = ["arize-phoenix-otel>=0.17", "openinference-instrumentation-langchain>=0.1.90"]
+# The Phoenix server itself, to run it on your own machine (python -m phoenix.server.main serve)
+phoenix-server = ["arize-phoenix>=22"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

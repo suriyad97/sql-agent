@@ -25,6 +25,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from sql_agent.observability import run_config, setup_tracing
+
 EVALS_DIR = Path(__file__).resolve().parent
 
 
@@ -77,7 +79,7 @@ def results_match(expected_rows: list[tuple], actual_rows: list[tuple]) -> bool:
 # ---------------------------------------------------------------- running
 def evaluate_case(app, db, case: dict) -> CaseResult:
     start = time.perf_counter()
-    config = {"configurable": {"thread_id": f"eval-{case['id']}-{uuid.uuid4().hex[:6]}"}}
+    config = run_config(f"eval-{case['id']}-{uuid.uuid4().hex[:6]}", source="eval", case=case["id"])
     try:
         state = app.invoke({"question": case["question"]}, config)
     except Exception as e:  # a crash is a failed case, not a failed eval run
@@ -128,6 +130,7 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings.from_env()
+    print(f"tracing: {setup_tracing(settings)}")
     ensure_sample_db(settings)
     db = Database.from_settings(settings)
     app = build_graph(settings, db=db)

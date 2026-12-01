@@ -36,6 +36,7 @@ SQL Agent/
 │   ├── state.py             # typed graph state                               (state)
 │   ├── memory.py            # checkpointer: memory or sqlite                  (memory)
 │   ├── guardrails.py        # read-only checks + read-only DB sessions        (guardrails)
+│   ├── observability.py     # tracing: none, Phoenix or LangSmith             (monitoring)
 │   ├── config.py            # all settings from .env
 │   └── sample_db.py         # sample e-commerce database
 ├── app/                     # thin entrypoints
@@ -99,13 +100,30 @@ The UI shows each step live: the schema read, every SQL attempt, errors and retr
 ## Test, evaluate, debug
 
 ```powershell
-pytest -q                     # 40 offline tests, no API key needed
+pytest -q                     # 48 offline tests, no API key needed
 cd ui; npm test; cd ..        # 15 UI tests
 python -m evals.run_evals     # real model on 8 known questions; prints pass rate + attempts
 langgraph dev                 # LangGraph Studio: watch the retry loop step by step
 ```
 
 **Tests** check the code. **Evals** check the agent's answers. Run evals after every prompt or model change. An eval passes when the agent's final SQL returns the same data as the reference SQL; extra columns, column order and small rounding differences are allowed. The cases target the sample SQLite database, so write your own `cases.jsonl` for your real database.
+
+### Tracing (see what the agent did, step by step)
+
+Set `TRACING` in `.env`. It's the only switch.
+
+**Arize Phoenix** (open source, runs on your own machine, nothing leaves it):
+
+```powershell
+pip install -e ".[phoenix,phoenix-server]"
+python -m phoenix.server.main serve      # terminal 1: Phoenix UI at http://localhost:6006
+# .env: TRACING=phoenix
+python -m app.cli "Orders by channel?"   # terminal 2: then open the sql-agent project in Phoenix
+```
+
+**LangSmith** (hosted by LangChain): set `TRACING=langsmith` and `LANGSMITH_API_KEY=...` in `.env`. No code or extra package needed.
+
+Each trace shows every graph step, the exact prompt and reply of each LLM call, each SQL tool call (failed ones marked), the routing decisions and the timings. Runs are labelled by where they came from (`sql-agent:cli`, `sql-agent:eval`, `sql-agent:agentcore`), and eval runs carry their case id. When an eval fails, filter by that case id to see exactly where it went wrong.
 
 ## Your own database
 

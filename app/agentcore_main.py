@@ -26,6 +26,7 @@ load_dotenv()
 from app.events import stream_events  # noqa: E402
 from sql_agent.config import Settings  # noqa: E402
 from sql_agent.memory import make_checkpointer  # noqa: E402
+from sql_agent.observability import run_config, setup_tracing  # noqa: E402
 from sql_agent.orchestration import build_graph  # noqa: E402
 from sql_agent.sample_db import ensure_sample_db  # noqa: E402
 
@@ -38,6 +39,7 @@ def get_graph():
     global _graph
     if _graph is None:
         settings = Settings.from_env()
+        setup_tracing(settings)
         ensure_sample_db(settings)
         _graph = build_graph(settings, checkpointer=make_checkpointer(settings))
     return _graph
@@ -50,7 +52,7 @@ def invoke(payload, context=None):
     if not question:
         return {"error": 'Send a JSON body like {"prompt": "<business question>"}'}
     thread_id = getattr(context, "session_id", None) or "default"
-    config = {"configurable": {"thread_id": thread_id}}
+    config = run_config(thread_id, source="agentcore", streaming=bool(payload.get("stream")))
 
     if payload.get("stream"):
         # A generator: AgentCore sends each event to the client as it happens (SSE).
